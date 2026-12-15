@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koen Peels – bol</title>
+<meta name="claude:search" content="Een persoonlijke portfoliopagina van Koen Peels: een draaibare aardbol in het heelal met oceanen, continenten en wolken, waarop labels staan met wat hij heeft behaald, zoals projecten, stages, diploma's en evenementen. Je sleept de planeet rond; klik je op een label, dan zoomt de pagina in naar een eigen informatiepagina. Getekende cartoonstijl met dikke lijnen en een sterrenhemel, als een interactieve globe of planeet.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig, groots, persoonlijk
+   IDEA: Koens eigen planeet: een getekende cartoonaarde in het heelal, met zijn behaalde dingen erop
+   PICTURE: een zonbeschenen aardbol met oceanen, land, wolken en een blauwe dampkring, op een sterrenhemel
+   COLOUR and TYPE: nachtblauw heelal, cartoonblauw, gras-groen, zandgeel, dikke donkere lijnen; Fredoka + Nunito
+   LAYOUT: aarde groot in het midden, uitlegkaart ernaast (onder op mobiel) */
+:root{color-scheme:dark;--bg:#0c1533;--ink:#eef2fb;--mut:#9aa6c2;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h2{margin:0;line-height:1.1;text-wrap:balance;font-family:Fredoka,Nunito,sans-serif}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:6px}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<style>
+.stage{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}
+.stage.drag{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:2.5px solid #162648;background:#fff;color:#162648;font:600 15px Fredoka,Nunito,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 4px 0 #162648;will-change:transform,opacity}
+.tag i{width:10px;height:10px;border-radius:50%;background:var(--c);border:2px solid #162648;flex:none}
+.tag:hover{background:#ffd54a}
+.tag.me{background:#ff7a59;color:#fff;font-size:17px;font-weight:700}
+.tag.me i{background:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 20px;padding:14px 16px 18px;font:500 15px Fredoka,Nunito,sans-serif;color:#c9d4f5;pointer-events:none;transition:opacity .3s}
+.bar span{display:inline-flex;align-items:center;gap:8px}
+.bar i{width:12px;height:12px;border-radius:50%;border:2px solid #162648;box-shadow:0 0 0 1.5px #c9d4f5}
+.bar b{font-weight:500;color:#fff}
+.zoomed .bar{opacity:0}
+@media(max-width:520px){.tag{font-size:12px;padding:4px 10px;min-height:32px}.tag.me{font-size:14px}.bar{font-size:13px}}
+
+.detail{position:fixed;inset:0;z-index:20;overflow-y:auto;background:var(--c,#ff7a59);color:#162648;opacity:0;visibility:hidden;transform:scale(.4);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.9,.3,1.15),visibility 0s .45s}
+.detail.open{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.9,.3,1.15)}
+.detail::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.35) 0 8%,transparent 8.5%),radial-gradient(circle at 85% 80%,rgba(255,255,255,.25) 0 12%,transparent 12.5%),radial-gradient(circle at 90% 12%,rgba(255,255,255,.2) 0 5%,transparent 5.5%);pointer-events:none}
+.dwrap{position:relative;max-width:860px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,18px) 48px}
+.dtop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:clamp(20px,4vw,40px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:2.5px solid #162648;background:#fff;color:#162648;font:600 16px Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 #162648}
+.btn:hover{background:#ffd54a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #162648}
+.sheet{background:#fff;border:3px solid #162648;border-radius:28px;padding:clamp(22px,4vw,44px);box-shadow:0 10px 0 #162648}
+.kind{display:inline-flex;align-items:center;gap:8px;font:600 15px Fredoka,sans-serif;color:#162648;padding:5px 16px;border-radius:999px;background:var(--c,#fff);border:2px solid #162648}
+.sheet h2{font-size:clamp(34px,6vw,56px);font-weight:700;margin:18px 0 8px}
+.when{color:#3a4a78;font:600 18px Fredoka,sans-serif}
+.sheet p{color:#3a4a78;font-size:18px;margin:20px 0 0;max-width:62ch}
+.media{margin-top:28px;aspect-ratio:16/9;border:3px dashed #9aa6c8;border-radius:20px;display:grid;place-content:center;justify-items:center;gap:8px;color:#6a7598;font:500 16px Fredoka,sans-serif;text-align:center;padding:16px;background:#f5f7fd}
+.media svg{width:52px;height:52px}
+.dnav{display:flex;gap:12px;margin-top:28px}
+.dnav .btn{flex:1}
+.sample{font-size:14px;color:#6a7598;margin-top:18px}
+</style>
+<div class="stage" id="stage" tabindex="0" aria-label="Draaibare planeet met behaalde dingen. Sleep om te draaien, klik op een label voor meer informatie.">
+  <canvas id="cv"></canvas>
+  <div id="tags"></div>
+</div>
+<div class="bar" id="bar"></div>
+
+<section class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="title">
+  <div class="dwrap">
+    <div class="dtop">
+      <button type="button" class="btn" id="back">← Terug naar de planeet</button>
+    </div>
+    <article class="sheet">
+      <span class="kind" id="kind"></span>
+      <h2 id="title"></h2>
+      <div class="when" id="when"></div>
+      <p id="desc"></p>
+      <div class="media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Hier komen foto's en video's</div>
+      <p class="sample" id="sample"></p>
+    </article>
+    <div class="dnav"><button type="button" class="btn" id="prev">‹ Vorige</button><button type="button" class="btn" id="next">Volgende ›</button></div>
+  </div>
+</section>
+
+<script>
+{
+const C = {Project:'#b18cff', Stage:'#5fd38a', Diploma:'#5fb8ff', Evenement:'#ffd54a'};
+const items = [
+  {k:'Over mij', t:'Koen Peels', w:'Creatief ontwerper · Ideeën booster · Team booster · Podium technicus', d:'Hier vertel je wie je bent, wat je drijft en waar je energie van krijgt. Stuur me je eigen tekst, dan zet ik hem hier.'},
+  {k:'Project', t:'GLOW projection mapping', w:'Lopend', d:'Visuele content om op de gevel van een gebouw te projecteren. Het beeld sluit aan op de ramen en lijnen, zodat het gebouw zelf lijkt te bewegen.'},
+  {k:'Project', t:'Eigen 3-weg geluidssysteem', w:'In opbouw', d:'Een geluidsinstallatie met laag, mid en hoog, aangestuurd met een Behringer Ultradrive (DCX2496). Routing en crossovers zelf uitgezocht.'},
+  {k:'Stage', t:'Voorbeeld: stage', w:'Jaartal', d:'Hier komt waar je stage liep, wat je daar deed en wat je hebt geleerd.'},
+  {k:'Stage', t:'Voorbeeld: tweede stage', w:'Jaartal', d:'Nog een stage of bijbaan die je wilt laten zien.'},
+  {k:'Diploma', t:'Voorbeeld: diploma', w:'Jaartal', d:'Een opleiding of diploma dat je hebt gehaald.'},
+  {k:'Diploma', t:'Voorbeeld: certificaat', w:'Jaartal', d:'Een cursus of certificaat, bijvoorbeeld voor licht, geluid of veiligheid.'},
+  {k:'Evenement', t:'Voorbeeld: evenement', w:'Jaartal', d:'Een evenement waar je aan meewerkte, als ontwerper of als podiumtechnicus.'},
+  {k:'Evenement', t:'Voorbeeld: festival', w:'Jaartal', d:'Een festival of show waar je achter de schermen stond.'}
+];
+const N = items.length, ga = Math.PI*(3-Math.sqrt(5));
+const ll=(la,lo)=>{la*=Math.PI/180;lo*=Math.PI/180;return[Math.cos(la)*Math.sin(lo),-Math.sin(la),Math.cos(la)*Math.cos(lo)];};
+const rest=items.filter(it=>it.k!=='Over mij'), M=rest.length;
+items.forEach(it=>{it.c=C[it.k]||'#ff7a59'; if(it.k==='Over mij') it.p=ll(52.2,5.3);});
+rest.forEach((it,i)=>{const y=.85-(i+.5)/M*1.6, r=Math.sqrt(1-y*y), a=i*ga+1.1; it.p=[Math.cos(a)*r,y,Math.sin(a)*r];});
+
+/* ---------- sterrenhemel ---------- */
+const sc = document.getElementById('stars'), sx = sc.getContext('2d');
+const stars = ()=>{
+  const d=Math.min(2,devicePixelRatio||1), w=innerWidth, h=innerHeight;
+  sc.width=w*d; sc.height=h*d; sx.setTransform(d,0,0,d,0,0); sx.clearRect(0,0,w,h);
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const n=Math.round(w*h/2200);
+  sx.fillStyle='#fff';
+  for(let i=0;i<n;i++){const r=.6+rnd()*1.1; sx.globalAlpha=.55+rnd()*.45; sx.beginPath(); sx.arc(rnd()*w,rnd()*h,r,0,Math.PI*2); sx.fill();}
+  sx.globalAlpha=1;
+  const m=Math.round(w*h/60000)+4;
+  for(let i=0;i<m;i++){
+    const x=rnd()*w,y=rnd()*h,r=4+rnd()*6;
+    sx.beginPath(); sx.moveTo(x,y-r);
+    sx.quadraticCurveTo(x,y,x+r,y); sx.quadraticCurveTo(x,y,x,y+r); sx.quadraticCurveTo(x,y,x-r,y); sx.quadraticCurveTo(x,y,x,y-r);
+    sx.fill();
+  }
+};
+stars(); addEventListener('resize',stars);
+
+/* ---------- aarde-textuur ---------- */
+const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295;};
+const vnoise=(x,y,px)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=hash(((xi%px)+px)%px,yi),b=hash((((xi+1)%px)+px)%px,yi),c=hash(((xi%px)+px)%px,yi+1),d=hash((((xi+1)%px)+px)%px,yi+1);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
+const fbm=(x,y,px,o)=>{let s=0,amp=.5,f=1,n=0;for(let i=0;i<o;i++){s+=amp*vnoise(x*f,y*f,px*f);n+=amp;amp*=.5;f*=2;}return s/n;};
+
+const h3=(x,y,z)=>{let h=(x*374761393+y*668265263+z*1440670441)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295;};
+const n3=(x,y,z)=>{const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),xf=x-xi,yf=y-yi,zf=z-zi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=zf*zf*(3-2*zf);
+  const l=(a,b,t)=>a+(b-a)*t;
+  return l(l(l(h3(xi,yi,zi),h3(xi+1,yi,zi),u),l(h3(xi,yi+1,zi),h3(xi+1,yi+1,zi),u),v),l(l(h3(xi,yi,zi+1),h3(xi+1,yi,zi+1),u),l(h3(xi,yi+1,zi+1),h3(xi+1,yi+1,zi+1),u),v),w);};
+const f3=(x,y,z,o)=>{let s=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){s+=a*n3(x*f+11,y*f+7,z*f+3);n+=a;a*=.5;f*=2;}return s/n;};
+const sph=(lat,lon)=>{const a=lat*Math.PI/180,b=lon*Math.PI/180;return[Math.cos(a)*Math.sin(b),Math.sin(a),Math.cos(a)*Math.cos(b)];};
+const TW=1024, TH=512, CW=512, CH=256;
+const tex=new Uint32Array(TW*TH), water=new Uint8Array(TW*TH), cloud=new Uint8Array(CW*CH);
+(()=>{
+  const m=document.createElement('canvas'); m.width=TW; m.height=TH; const g=m.getContext('2d');
+  /* verzonnen continenten: 3D-ruis op de bol + een eiland onder 'Over mij' */
+  const md=g.createImageData(TW,TH), mdd=md.data, home=sph(52.2,5.3);
+  const varN=new Float32Array(TW*TH);
+  for(let y=0;y<TH;y++){
+    const lat=90-(y+.5)/TH*180;
+    for(let x=0;x<TW;x++){
+      const lon=(x+.5)/TW*360-180, [px,py,pz]=sph(lat,lon);
+      let n=f3(px*1.8,py*1.8,pz*1.8,5);
+      n+=Math.max(0,.18-Math.hypot(px-home[0],py-home[1],pz-home[2])*.9);
+      varN[y*TW+x]=n3(px*6+40,py*6,pz*6);
+      const v=n>.5?255:0, k=(y*TW+x)*4;
+      mdd[k]=mdd[k+1]=mdd[k+2]=v; mdd[k+3]=255;
+    }
+  }
+  g.putImageData(md,0,0);
+  const land=mdd;
+  const b=document.createElement('canvas'); b.width=TW; b.height=TH; const bg=b.getContext('2d');
+  bg.filter='blur(5px)'; bg.drawImage(m,0,0); const near=bg.getImageData(0,0,TW,TH).data;
+  const pack=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
+  const OCEAN=pack(52,150,224), SHALLOW=pack(110,196,240), LINE=pack(22,38,72), GRASS=pack(96,200,104), FOREST=pack(60,160,86), SAND=pack(244,204,112), ICE=pack(255,255,255), SEAICE=pack(226,244,255);
+  for(let y=0;y<TH;y++){
+    const lat=90-(y+.5)/TH*180, al=Math.abs(lat);
+    for(let x=0;x<TW;x++){
+      const k=y*TW+x, nb=near[k*4]/255, isLand=land[k*4]>127;
+      const n=varN[k];
+      let c;
+      if(isLand){
+        if(nb<.56) c=LINE;
+        else if(Math.abs(al-23)<9+(n-.5)*14) c=SAND;
+        else c=n>.55?FOREST:GRASS;
+      } else {
+        water[k]=1;
+        if(nb>.47) c=LINE;
+        else c=nb>.16?SHALLOW:OCEAN;
+      }
+      tex[k]=c;
+    }
+  }
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){
+    const [qx,qy,qz]=sph(90-(y+.5)/CH*180,(x+.5)/CW*360-180); const c=f3(qx*4,qy*4,qz*4,3);
+    const cl=Math.abs(90-(y+.5)/CH*180); cloud[y*CW+x]=(c>.66&&cl<64)?235:0;
+  }
+})();
+
+/* ---------- scène ---------- */
+const stage=document.getElementById('stage'), cv=document.getElementById('cv'), ctx=cv.getContext('2d'), tagsEl=document.getElementById('tags');
+tagsEl.innerHTML=items.map((it,i)=>`<button type="button" class="tag${it.k==='Over mij'?' me':''}" data-i="${i}" style="--c:${it.c}"><i></i></button>`).join('');
+const tags=[...tagsEl.children];
+tags.forEach((b,i)=>b.append(document.createTextNode(items[i].t)));
+
+const off=document.createElement('canvas'), octx=off.getContext('2d');
+let W=0,H=0,R=0,R0=0,cx=0,cy=0,dpr=1,S=0,img=null,buf=null,zoom=1,zoomTo=1,pending=-1,isOpen=false;
+const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*dpr;cv.height=H*dpr;R0=Math.min(W,H*.86)*.36;R=R0*zoom;cx=W/2;cy=H*.47;
+  S=Math.max(64,Math.min(600,Math.round(2*R0*dpr)));off.width=off.height=S;img=octx.createImageData(S,S);buf=new Uint32Array(img.data.buffer);};
+const ro=new ResizeObserver(size); ro.observe(stage); size();
+
+let rx=-.3, ry=.4, vx=0, vy=.0025, target=null, sel=0, last=performance.now(), idle=0, cloudOff=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const proj=([x,y,z])=>{const c1=Math.cos(ry),s1=Math.sin(ry),x1=x*c1+z*s1,z1=-x*s1+z*c1,c2=Math.cos(rx),s2=Math.sin(rx);return[cx+x1*R,cy+(y*c2-z1*s2)*R,y*s2+z1*c2];};
+const L=(()=>{const v=[-.55,-.42,.72],l=Math.hypot(...v);return v.map(a=>a/l);})();
+const Hv=(()=>{const v=[L[0],L[1],L[2]+1],l=Math.hypot(...v);return v.map(a=>a/l);})();
+const TAU=Math.PI*2;
+
+const earth=()=>{
+  const c1=Math.cos(ry),s1=Math.sin(ry),c2=Math.cos(rx),s2=Math.sin(rx), inv=2/S, edge=S*.5;
+  for(let j=0;j<S;j++){
+    const ny=(j+.5)*inv-1;
+    for(let i=0;i<S;i++){
+      const nx=(i+.5)*inv-1, d=nx*nx+ny*ny, p=j*S+i;
+      if(d>=1){buf[p]=0;continue;}
+      const nz=Math.sqrt(1-d);
+      const y=ny*c2+nz*s2, z1=-ny*s2+nz*c2, x=nx*c1-z1*s1, z=nx*s1+z1*c1;
+      const lon=Math.atan2(x,z), lat=Math.asin(y<-1?-1:y>1?1:-y);
+      let u=((lon/TAU+.5)*TW)|0; if(u>=TW)u=TW-1;
+      let v=((.5-lat/Math.PI)*TH)|0; if(v>=TH)v=TH-1; if(v<0)v=0;
+      const k=v*TW+u, t=tex[k];
+      let r=t&255, g=(t>>8)&255, b=(t>>16)&255;
+      let cu=(((lon/TAU+.5+cloudOff)%1)*CW)|0; if(cu>=CW)cu-=CW;
+      const a=cloud[((v>>1)*CW)+cu]/255;
+      if(a){r=255;g=255;b=255;}
+      const df=nx*L[0]+ny*L[1]+nz*L[2];
+      if(df<-.05){r=r*.55+40*.45;g=g*.55+44*.45;b=b*.55+110*.45;}
+      else if(df<.3){r=r*.82+60*.18;g=g*.82+70*.18;b=b*.82+150*.18;}
+      const al=Math.min(1,(1-Math.sqrt(d))*edge*1.5);
+      buf[p]=((al*255|0)<<24)|((b>255?255:b|0)<<16)|((g>255?255:g|0)<<8)|(r>255?255:r|0);
+    }
+  }
+  octx.putImageData(img,0,0);
+};
+
+const draw=()=>{
+  R=R0*zoom; const fade=Math.max(0,1-(zoom-1)*1.4);
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='rgba(120,190,255,.18)'; ctx.beginPath(); ctx.arc(cx,cy,R*1.1,0,TAU); ctx.fill();
+  ctx.fillStyle='rgba(120,190,255,.22)'; ctx.beginPath(); ctx.arc(cx,cy,R*1.05,0,TAU); ctx.fill();
+  earth(); ctx.imageSmoothingQuality='high'; ctx.drawImage(off,cx-R,cy-R,2*R,2*R);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.clip();
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx-R*.42,cy-R*.5,R*.2,R*.1,-.6,0,TAU); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(cx-R*.2,cy-R*.68,R*.05,R*.035,-.4,0,TAU); ctx.fill();
+  ctx.restore();
+  ctx.lineWidth=Math.max(3,R*.03); ctx.strokeStyle='#162648'; ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
+  items.forEach((it,i)=>{
+    const [x,y,z]=proj(it.p), f=(z+1)/2;
+    if(z>-.1&&fade>0){ctx.save();ctx.globalAlpha=(.5+.5*f)*fade;ctx.fillStyle=it.c;ctx.strokeStyle='#162648';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,3+3*f,0,TAU);ctx.fill();ctx.stroke();ctx.restore();}
+    const b=tags[i], s=.7+.35*f, hid=z<-.12;
+    b.style.transform=`translate(${x}px,${y}px) translate(-50%,-140%) scale(${s.toFixed(3)})`;
+    b.style.opacity=hid?'0':((.4+.6*f)*fade).toFixed(2);
+    b.style.zIndex=Math.round(f*100);
+    b.style.pointerEvents=hid||zoom>1.05?'none':'auto';
+    b.tabIndex=hid?-1:0;
+  });
+};
+
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+let dragging=false, moved=0, px=0, py=0;
+const tick=now=>{
+  const dt=Math.min(50,now-last); last=now;
+  if(target){const dy=wrap(target[1]-ry),dx=target[0]-rx;ry+=dy*.12;rx+=dx*.12;if(Math.abs(dy)<.002&&Math.abs(dx)<.002)target=null;}
+  else if(!dragging){ry+=vy*dt/16;rx+=vx*dt/16;vx*=.94;vy=vy*.96+(idle>1500&&!reduce?.0022:0)*.04;idle+=dt;}
+  if(!reduce) cloudOff=(cloudOff+dt*.000004)%1;
+  rx=Math.max(-1.2,Math.min(1.2,rx));
+  if(pending>=0&&!target){zoomTo=4.2; if(zoom>3.4||reduce){openDetail(pending);pending=-1;}}
+  zoom+= reduce?(zoomTo-zoom):(zoomTo-zoom)*Math.min(1,dt*.007);
+  if(Math.abs(zoomTo-zoom)<.002) zoom=zoomTo;
+  document.body.classList.toggle('zoomed',zoom>1.02);
+  draw(); requestAnimationFrame(tick);
+};
+
+stage.addEventListener('pointerdown',e=>{if(pending>=0||isOpen)return;dragging=true;moved=0;px=e.clientX;py=e.clientY;target=null;vx=vy=0;stage.classList.add('drag');stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);ry+=dx*.008;rx+=dy*.008;vy=dx*.008;vx=dy*.008;idle=0;});
+const up=e=>{if(!dragging)return;dragging=false;stage.classList.remove('drag');
+  if(moved<6){const el=document.elementFromPoint(e.clientX,e.clientY);const b=el&&el.closest('.tag');if(b)go(+b.dataset.i);}};
+stage.addEventListener('pointerup',up); stage.addEventListener('pointercancel',up);
+tagsEl.addEventListener('keydown',e=>{const b=e.target.closest('.tag');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(+b.dataset.i);}});
+stage.addEventListener('keydown',e=>{const k={ArrowLeft:[0,-.25],ArrowRight:[0,.25],ArrowUp:[-.25,0],ArrowDown:[.25,0]}[e.key];if(k&&e.target===stage){e.preventDefault();target=null;rx+=k[0];ry+=k[1];idle=0;}});
+
+const $=id=>document.getElementById(id), detail=$('detail');
+const aim=i=>{const [x,y,z]=items[i].p;const ty=Math.atan2(-x,z);const z1=-x*Math.sin(ty)+z*Math.cos(ty);target=[Math.atan2(y,z1),ty];idle=0;vx=vy=0;};
+const fill=i=>{
+  sel=(i+N)%N; const it=items[sel];
+  detail.style.setProperty('--c',it.c);
+  $('kind').textContent=it.k; $('title').textContent=it.t; $('when').textContent=it.w; $('desc').textContent=it.d;
+  $('sample').textContent=it.t.startsWith('Voorbeeld')?'Dit is een lege plek: vertel me wat je hier wilt laten zien, dan vul ik het in.':'';
+};
+const go=i=>{if(pending>=0||isOpen)return; pending=(i+N)%N; aim(pending);};
+const openDetail=i=>{fill(i); isOpen=true; detail.scrollTop=0; detail.classList.add('open'); setTimeout(()=>$('back').focus(),50);};
+const closeDetail=()=>{if(!isOpen)return; isOpen=false; detail.classList.remove('open'); zoomTo=1; idle=0; setTimeout(()=>{const b=tags[sel]; if(b&&b.tabIndex===0) b.focus({preventScroll:true}); else stage.focus({preventScroll:true});},500);};
+$('back').addEventListener('click',closeDetail);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
+$('prev').addEventListener('click',()=>{fill(sel-1);aim(sel);detail.scrollTop=0;});
+$('next').addEventListener('click',()=>{fill(sel+1);aim(sel);detail.scrollTop=0;});
+$('bar').innerHTML=Object.entries(C).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('')+'<span><b>Sleep om te draaien · klik op een label</b></span>';
+aim(0);
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
